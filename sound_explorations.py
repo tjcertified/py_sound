@@ -573,124 +573,129 @@ def on_release(key):
         if not beat_enabled:
             t1_guitar.pluck(get_t1_base_freq())
 
-# --- Set up the 4-Subplot Color-Coded Oscilloscope ---
-fig, axes = plt.subplots(4, 1, figsize=(11, 7.8), sharex=True)
-if fig.canvas.manager is not None:
-    cid = fig.canvas.manager.key_press_handler_id
-    if cid is not None:
-        fig.canvas.mpl_disconnect(cid)
+def main():
+    # --- Set up the 4-Subplot Color-Coded Oscilloscope ---
+    fig, axes = plt.subplots(4, 1, figsize=(11, 7.8), sharex=True)
+    if fig.canvas.manager is not None:
+        cid = fig.canvas.manager.key_press_handler_id
+        if cid is not None:
+            fig.canvas.mpl_disconnect(cid)
 
-fig.patch.set_facecolor("#121212")
+    fig.patch.set_facecolor("#121212")
 
-time_ms = np.arange(vis_length) / sample_rate * 1000
-track_configs = [
-    (vis_t1,  "#00ffcc", "Track 1 (Lead)"),
-    (vis_t2,  "#ff66cc", "Track 2 (Bass)"),
-    (vis_t3,  "#ffaa00", "Track 3 (Drums)"),
-    (vis_mix, "#ffffff", "Master Mix (Sum)"),
-]
-
-lines = []
-labels = []
-for ax, (buf, color, name) in zip(axes, track_configs):
-    ax.set_facecolor("#181818")
-    ax.set_ylim(-1.05, 1.05)
-    ax.set_xlim(0, time_ms[-1])
-    ax.grid(True, color="#2a2a2a", linestyle="--")
-    ax.tick_params(colors="#aaaaaa", labelsize=8)
-    line, = ax.plot(time_ms, buf, color=color, linewidth=1.8, zorder=3)
-    lbl = ax.text(
-        0.01, 0.82, name, transform=ax.transAxes,
-        color=color, fontsize=9, fontweight="bold", zorder=5
-    )
-    lines.append(line)
-    labels.append(lbl)
-
-# Individual harmonic lines behind Track 1's main summed wave
-harmonic_colors = ["#ff5555", "#ffaa44", "#ffff55", "#55ff55", "#55aaff", "#aa66ff", "#ff66aa"]
-harmonic_lines = []
-for h_idx in range(num_harmonics):
-    h_line, = axes[0].plot(
-        time_ms,
-        vis_t1_harmonics[h_idx],
-        color=harmonic_colors[h_idx],
-        linewidth=1.0,
-        alpha=0.55,
-        label=f"{h_idx + 1}f",
-        zorder=2,
-    )
-    harmonic_lines.append(h_line)
-
-axes[0].legend(
-    loc="upper right",
-    ncol=7,
-    fontsize=7,
-    framealpha=0.25,
-    facecolor="#121212",
-    edgecolor="none",
-    labelcolor="white",
-)
-
-axes[-1].set_xlabel("Time (milliseconds)", color="white", fontsize=9)
-fig.suptitle(
-    "3-Track Live Synth  |  Beat Clock: [Tab]  |  BPM: [-/=]  |  Grooves: [1-4]  |  Vowel: [\\]  |  Mute: [7-9]",
-    color="white",
-    fontsize=10.5,
-    fontweight="bold",
-)
-fig.subplots_adjust(left=0.07, right=0.98, top=0.92, bottom=0.08, hspace=0.18)
-
-last_label_texts = ["", "", "", ""]
-
-def update_plot(frame):
-    for line, (buf, _, _) in zip(lines, track_configs):
-        line.set_ydata(buf)
-
-    raw_inst1 = instrument_names[t1_inst_idx]
-    show_harms = not t1_muted and raw_inst1 != "Guitar"
-    for h_idx, h_line in enumerate(harmonic_lines):
-        h_line.set_visible(show_harms)
-        if show_harms:
-            h_line.set_ydata(vis_t1_harmonics[h_idx])
-
-    raw_inst2 = instrument_names[t2_inst_idx]
-    v_str = f" ({vowel_names[vowel_idx]})"
-
-    inst1 = "MUTED" if t1_muted else (f"Voice{v_str}" if raw_inst1 == "Voice" else raw_inst1)
-    inst2 = "MUTED" if t2_muted else (f"Voice{v_str}" if raw_inst2 == "Voice" else raw_inst2)
-    pat3 = "MUTED" if t3_muted else f"[{drum_pat_idx + 1}] {drum_pattern_names[drum_pat_idx]}"
-
-    t1_q = f"->{t1_pending_note}" if (beat_enabled and t1_pending_note != t1_note) else ""
-    t2_q = f"->{t2_pending_note}" if (beat_enabled and t2_pending_note != t2_note) else ""
-    beat_str = f"ON ({int(bpm)} BPM)" if beat_enabled else f"OFF ({int(bpm)} BPM)"
-    bend_str = f"{t1_bend_semitones:+.2f} st" if bend_enabled else "OFF"
-
-    new_texts = [
-        (
-            f"T1 Lead [{inst1}]  |  {t1_note}{t1_q} ({get_t1_active_freq():.1f} Hz)  |  "
-            f"Oct: {t1_octave:+d}  |  Bend [P]: {bend_str}"
-        ),
-        f"T2 Bass [{inst2}]  |  {t2_note}{t2_q} ({get_t2_active_freq():.0f} Hz)  |  Oct: {t2_octave:+d}",
-        f"T3 Drums {pat3}",
-        f"Master Mix (T1 + T2 + T3 Superposition)  |  Beat Clock: {beat_str}",
+    time_ms = np.arange(vis_length) / sample_rate * 1000
+    track_configs = [
+        (vis_t1,  "#00ffcc", "Track 1 (Lead)"),
+        (vis_t2,  "#ff66cc", "Track 2 (Bass)"),
+        (vis_t3,  "#ffaa00", "Track 3 (Drums)"),
+        (vis_mix, "#ffffff", "Master Mix (Sum)"),
     ]
-    for idx, text in enumerate(new_texts):
-        if text != last_label_texts[idx]:
-            labels[idx].set_text(text)
-            last_label_texts[idx] = text
 
-    return [*lines, *harmonic_lines, *labels]
+    lines = []
+    labels = []
+    for ax, (buf, color, name) in zip(axes, track_configs):
+        ax.set_facecolor("#181818")
+        ax.set_ylim(-1.05, 1.05)
+        ax.set_xlim(0, time_ms[-1])
+        ax.grid(True, color="#2a2a2a", linestyle="--")
+        ax.tick_params(colors="#aaaaaa", labelsize=8)
+        line, = ax.plot(time_ms, buf, color=color, linewidth=1.8, zorder=3)
+        lbl = ax.text(
+            0.01, 0.82, name, transform=ax.transAxes,
+            color=color, fontsize=9, fontweight="bold", zorder=5
+        )
+        lines.append(line)
+        labels.append(lbl)
 
-print_controls()
+    # Individual harmonic lines behind Track 1's main summed wave
+    harmonic_colors = ["#ff5555", "#ffaa44", "#ffff55", "#55ff55", "#55aaff", "#aa66ff", "#ff66aa"]
+    harmonic_lines = []
+    for h_idx in range(num_harmonics):
+        h_line, = axes[0].plot(
+            time_ms,
+            vis_t1_harmonics[h_idx],
+            color=harmonic_colors[h_idx],
+            linewidth=1.0,
+            alpha=0.55,
+            label=f"{h_idx + 1}f",
+            zorder=2,
+        )
+        harmonic_lines.append(h_line)
 
-stream = sd.OutputStream(samplerate=sample_rate, blocksize=512, channels=1, callback=audio_callback)
-kb_listener = keyboard.Listener(on_press=on_press, on_release=on_release)
-mouse_listener = mouse.Listener(on_move=on_move, on_scroll=on_scroll, on_click=on_click)
+    axes[0].legend(
+        loc="upper right",
+        ncol=7,
+        fontsize=7,
+        framealpha=0.25,
+        facecolor="#121212",
+        edgecolor="none",
+        labelcolor="white",
+    )
 
-with stream:
-    kb_listener.start()
-    mouse_listener.start()
-    ani = FuncAnimation(fig, update_plot, interval=50, blit=True, cache_frame_data=False)
-    plt.show()
-    kb_listener.stop()
-    mouse_listener.stop()
+    axes[-1].set_xlabel("Time (milliseconds)", color="white", fontsize=9)
+    fig.suptitle(
+        "3-Track Live Synth  |  Beat Clock: [Tab]  |  BPM: [-/=]  |  Grooves: [1-4]  |  Vowel: [\\]  |  Mute: [7-9]",
+        color="white",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.92, bottom=0.08, hspace=0.18)
+
+    last_label_texts = ["", "", "", ""]
+
+    def update_plot(frame):
+        for line, (buf, _, _) in zip(lines, track_configs):
+            line.set_ydata(buf)
+
+        raw_inst1 = instrument_names[t1_inst_idx]
+        show_harms = not t1_muted and raw_inst1 != "Guitar"
+        for h_idx, h_line in enumerate(harmonic_lines):
+            h_line.set_visible(show_harms)
+            if show_harms:
+                h_line.set_ydata(vis_t1_harmonics[h_idx])
+
+        raw_inst2 = instrument_names[t2_inst_idx]
+        v_str = f" ({vowel_names[vowel_idx]})"
+
+        inst1 = "MUTED" if t1_muted else (f"Voice{v_str}" if raw_inst1 == "Voice" else raw_inst1)
+        inst2 = "MUTED" if t2_muted else (f"Voice{v_str}" if raw_inst2 == "Voice" else raw_inst2)
+        pat3 = "MUTED" if t3_muted else f"[{drum_pat_idx + 1}] {drum_pattern_names[drum_pat_idx]}"
+
+        t1_q = f"->{t1_pending_note}" if (beat_enabled and t1_pending_note != t1_note) else ""
+        t2_q = f"->{t2_pending_note}" if (beat_enabled and t2_pending_note != t2_note) else ""
+        beat_str = f"ON ({int(bpm)} BPM)" if beat_enabled else f"OFF ({int(bpm)} BPM)"
+        bend_str = f"{t1_bend_semitones:+.2f} st" if bend_enabled else "OFF"
+
+        new_texts = [
+            (
+                f"T1 Lead [{inst1}]  |  {t1_note}{t1_q} ({get_t1_active_freq():.1f} Hz)  |  "
+                f"Oct: {t1_octave:+d}  |  Bend [P]: {bend_str}"
+            ),
+            f"T2 Bass [{inst2}]  |  {t2_note}{t2_q} ({get_t2_active_freq():.0f} Hz)  |  Oct: {t2_octave:+d}",
+            f"T3 Drums {pat3}",
+            f"Master Mix (T1 + T2 + T3 Superposition)  |  Beat Clock: {beat_str}",
+        ]
+        for idx, text in enumerate(new_texts):
+            if text != last_label_texts[idx]:
+                labels[idx].set_text(text)
+                last_label_texts[idx] = text
+
+        return [*lines, *harmonic_lines, *labels]
+
+    print_controls()
+
+    stream = sd.OutputStream(samplerate=sample_rate, blocksize=512, channels=1, callback=audio_callback)
+    kb_listener = keyboard.Listener(on_press=on_press, on_release=on_release)
+    mouse_listener = mouse.Listener(on_move=on_move, on_scroll=on_scroll, on_click=on_click)
+
+    with stream:
+        kb_listener.start()
+        mouse_listener.start()
+        ani = FuncAnimation(fig, update_plot, interval=50, blit=True, cache_frame_data=False)
+        plt.show()
+        kb_listener.stop()
+        mouse_listener.stop()
+
+
+if __name__ == "__main__":
+    main()

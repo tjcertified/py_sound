@@ -1,6 +1,32 @@
 # py-sound
 
-A real-time, 3-track Python synthesizer and 4-row color-coded oscilloscope for exploring sound waves, additive harmonics, physical modeling, and signal superposition hands-on—with zero external audio files.
+Real-time Python audio synthesis experiments with zero external audio files:
+
+1. **`sound_explorations.py`** — A 3-track live synthesizer and 4-row color-coded Matplotlib oscilloscope for exploring additive harmonics, physical modeling, and signal superposition.
+2. **`typing_melody.py`** — Bring the FUN(k) back to typing and coding! Have an email you hate writing? Have a boss who demands that TPS report _with the proper formatting **EVERY MONDAY**_? Tune out and turn on the typing_melody to get a little fun sound with your typing. Can't have that clicky keyboard in the office? Turn on the typing_melody with a little `python` and bring the joy back to typing. A lightweight, headless background synth that turns everyday email and code typing into a flowing, consonant melody.
+
+## Requirements
+
+- Python `>= 3.14`
+- Dependencies (declared in `pyproject.toml`): `numpy`, `sounddevice`, `matplotlib`, `pynput`
+
+## Quick Start
+
+Using `uv`:
+
+```bash
+uv sync
+uv run python sound_explorations.py
+# or run the headless typing melody maker:
+uv run python typing_melody.py
+```
+
+Or with the existing virtual environment directly on Windows:
+
+```powershell
+.venv\Scripts\python.exe sound_explorations.py
+.venv\Scripts\python.exe typing_melody.py
+```
 
 ## Features
 
@@ -17,26 +43,6 @@ A real-time, 3-track Python synthesizer and 4-row color-coded oscilloscope for e
 - **Real-Time Performance Controls:**
   - **Beat Clock Quantization (`Tab`):** Double-buffered pending notes snap cleanly to the next eighth-note boundary.
   - **Trackball / Mouse Pitch Bend:** Spring-returning `±2.0` semitone bend on Track 1 via mouse movement or scroll wheel.
-
-## Requirements
-
-- Python `>= 3.14`
-- Dependencies (declared in `pyproject.toml`): `numpy`, `sounddevice`, `matplotlib`, `pynput`
-
-## Quick Start
-
-Using `uv`:
-
-```bash
-uv sync
-uv run python sound_explorations.py
-```
-
-Or with the existing virtual environment directly on Windows:
-
-```powershell
-.venv\Scripts\python.exe sound_explorations.py
-```
 
 ## Controls
 
@@ -78,6 +84,26 @@ Or with the existing virtual environment directly on Windows:
 | `Space` | Manual note / string pluck / drum trigger (when beat clock is OFF) |
 | `?` | Reprint keymapping guide in the terminal |
 | `Esc` | Quit |
+
+## Typing Melody Maker (`typing_melody.py`)
+
+Runs headlessly (no GUI, minimal CPU) and listens globally so typing in any editor, browser, or email client produces a cohesive melody.
+
+- **English & Code Key Mapping:** Vowels (`e, a, o, i, u`) anchor on stable chord tones (`C4`–`G5`), frequent consonants sit on stepwise neighbor degrees so common bigrams flow smoothly, rare letters add upper/lower leaps, opening/closing brackets (`()`, `[]`, `{}`) step up and resolve down, operators sparkle in the upper octave, and digits run up the scale.
+- **Legato Slur & Articulation:** Fast consecutive keystrokes (`< 140 ms`) frequently glide smoothly from the previous pitch, ~22% of notes bloom into overlapping sustains (`1.6–3.0 s`), punctuation and pauses sustain warmly, double letters (`ll`, `ee`, `ss`, `==`) alternate `±1` scale degree, and a subtle `320 ms` low-passed feedback echo adds room space.
+- **Special Keys & Live Controls:**
+  - `Space`: Low bass pulse cycling through root, fifth, and fourth notes
+  - `Enter`: Soft 3-note resolving chord
+  - `Backspace`: Steps back 1 scale degree (bouncing upward at `C3` so long deletes stay tonal)
+  - `Delete`: Soft low warm resolution note
+  - `Scroll Wheel`: Steps the melody up or down in the active scale (`~110 ms` throttled, slurring if a note is already ringing)
+  - `Mouse Click`: Soft wooden tock tuned to the current key (distinct pitches for left, right, and middle click)
+  - `Ctrl+Alt+F7`: Pause / resume sounds (great for typing passwords or joining calls)
+  - `Ctrl+Alt+F8`: Cycle root key (`C4`, `D4`, `E4`, `F4`, `G4`, `A3`, `Bb3`)
+  - `Ctrl+Alt+F9`: Cycle scale (`Major Pentatonic`, `Minor Pentatonic`, `Lydian`, `Dorian`, `Hirajoshi`, `Blues`) and re-shuffle keys within their musical roles
+  - `Ctrl+Alt+F10`: Cycle timbre (`Bell`, `Rhodes`, `Harp`, `Flute`)
+  - `Ctrl+Alt+F11`: Toggle the `320 ms` echo tail ON/OFF
+  - `Ctrl+Alt+F12` or `Ctrl+C` (in terminal): Quit
 
 ## Architecture Overview
 
