@@ -15,8 +15,8 @@ SLUR_CHANCE = 0.70
 SLUR_RATE = 28.0  # Higher = faster pitch glide
 HOLD_STEP_INTERVAL = 0.14  # Seconds between notes in held-key downward scale
 SCROLL_STEP_INTERVAL = 0.11  # Seconds between scroll-wheel melody continuation notes
-PHRASE_RAMP_STEPS = 18       # Number of inputs to swell from quiet to full volume
-PHRASE_RESET_SECS = 3.5      # Idle gap that resets the phrase swell
+PHRASE_RAMP_STEPS = 12       # Number of inputs to swell from quiet to full volume
+PHRASE_RESET_SECS = 1.75      # Idle gap that resets the phrase swell
 
 # Musical scales (semitone offsets from root) so every key harmonizes
 SCALES = {
@@ -178,7 +178,7 @@ def add_voice(
         active_voices.append(voice)
 
 
-def trigger_space_pulse() -> None:
+def trigger_space_pulse(dt: float = 0.2) -> None:
     global last_bass_step
     intervals = SCALES[SCALE_NAMES[scale_idx]]
     # Cycle through low root/fifth/fourth bass notes on word boundaries
@@ -186,21 +186,23 @@ def trigger_space_pulse() -> None:
     midi_note = current_root_midi() - 12 + bass_choices[last_bass_step % len(bass_choices)]
     is_bar_start = (last_bass_step % 4) == 0
     last_bass_step += 1
-    add_voice(midi_to_freq(midi_note), duration=0.95, gain=0.23, kind="warm", decay=3.4, attack_s=0.018)
+    p_gain = next_phrase_gain(dt)
+    add_voice(midi_to_freq(midi_note), duration=0.95, gain=0.23 * p_gain, kind="warm", decay=3.4, attack_s=0.018)
     if is_bar_start:
         # Gentle fifth pad every 4th Space for a floating chord bed
-        add_voice(midi_to_freq(midi_note + 7), duration=1.20, gain=0.09, kind="warm", decay=2.6, attack_s=0.035)
+        add_voice(midi_to_freq(midi_note + 7), duration=1.20, gain=0.09 * p_gain, kind="warm", decay=2.6, attack_s=0.035)
 
 
-def trigger_enter_chord() -> None:
+def trigger_enter_chord(dt: float = 0.2) -> None:
     intervals = SCALES[SCALE_NAMES[scale_idx]]
     chord_steps = [intervals[0], intervals[2 % len(intervals)], intervals[3 % len(intervals)]]
     root_midi = current_root_midi()
+    p_gain = next_phrase_gain(dt)
     for idx, step in enumerate(chord_steps):
         add_voice(
             midi_to_freq(root_midi + step + (12 if idx == 2 else 0)),
             duration=1.50,
-            gain=0.13,
+            gain=0.13 * p_gain,
             kind="bell",
             decay=2.2,
             attack_s=0.025,
@@ -363,11 +365,12 @@ def choose_articulation(ch: str, dt: float) -> tuple[float, float, float]:
 
 
 def next_phrase_gain(dt: float) -> float:
-    """Ramps volume from 0.25x to 1.0x over PHRASE_RAMP_STEPS; resets after a long pause."""
+    """Swells volume from 0.12x (-18 dB) to 1.0x over PHRASE_RAMP_STEPS."""
     global phrase_step
     if dt > PHRASE_RESET_SECS:
         phrase_step = 0
-    gain_scale = 0.25 + 0.75 * min(phrase_step / PHRASE_RAMP_STEPS, 1.0)
+    t_norm = min(phrase_step / PHRASE_RAMP_STEPS, 1.0)
+    gain_scale = 0.12 + 0.88 * (t_norm ** 1.5)
     phrase_step = min(phrase_step + 1, PHRASE_RAMP_STEPS)
     return gain_scale
 
@@ -503,10 +506,10 @@ def on_press(key) -> bool | None:
 
     if key == keyboard.Key.space:
         last_char = None
-        trigger_space_pulse()
+        trigger_space_pulse(dt)
     elif key == keyboard.Key.enter:
         last_char = None
-        trigger_enter_chord()
+        trigger_enter_chord(dt)
     elif key == keyboard.Key.tab:
         last_char = None
         p_gain = next_phrase_gain(dt)
@@ -665,11 +668,28 @@ def on_click(x, y, button, pressed) -> None:
         )
 
 
-def main() -> None:
+def randomize_startup_preset() -> None:
+    """Picks a random scale, root key, and timbre, then builds the keymap."""
+    global scale_idx, root_idx, timbre_idx
+    scale_idx = random.randrange(len(SCALE_NAMES))
+    root_idx = random.randrange(len(ROOT_KEYS))
+    timbre_idx = random.randrange(len(TIMBRES))
     randomize_keymap()
+
+
+def main() -> None:
+    randomize_startup_preset()
     print("Typing Melody Maker is active (no GUI, minimal CPU).")
-    print("  Type anywhere! Space = bass | Enter = chord | Backspace = step back | Delete = low warm note")
-    print("  Scroll = step melody up/down in scale | Click = soft tuned hand-drum")
+    print(
+        f"  Active preset: Scale={SCALE_NAMES[scale_idx]} | "
+        f"Root={ROOT_KEYS[root_idx][0]} | "
+        f"Timbre={TIMBRES[timbre_idx]} | "
+        f"Echo={'ON' if echo_enabled else 'OFF'}"
+    )
+    print("  Space = bass pulse (+ 5th pad every 4th) | Enter = chord | Tab = 5th dyad")
+    print("  Backspace = step back (bounces) | Delete = low bass scale")
+    print("  Shift + key / . ! ? / fast rolls = harmony & cadences")
+    print("  Scroll = step melody up/down | Click = distinct bass complement (L/R/M)")
     print("  [Ctrl+Alt+F7] Pause/Resume | [Ctrl+Alt+F8] Root Key | [Ctrl+Alt+F9] Scale")
     print("  [Ctrl+Alt+F10] Timbre      | [Ctrl+Alt+F11] Echo    | [Ctrl+Alt+F12] or [Ctrl+C] Quit\n")
 

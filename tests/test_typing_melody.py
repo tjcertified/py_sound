@@ -260,12 +260,12 @@ def test_every_voice_fades_in_and_out_smoothly():
 
 def test_phrase_swell_ramps_over_keystrokes_and_resets_after_pause():
     gains = [tm.next_phrase_gain(0.1) for _ in range(tm.PHRASE_RAMP_STEPS + 1)]
-    assert gains[0] == pytest.approx(0.25)
+    assert gains[0] == pytest.approx(0.12)
     assert gains[-1] == pytest.approx(1.0)
     assert all(gains[i] <= gains[i + 1] for i in range(len(gains) - 1))
 
-    # After a long idle gap, phrase swell resets back to quiet 0.25x
-    assert tm.next_phrase_gain(tm.PHRASE_RESET_SECS + 0.5) == pytest.approx(0.25)
+    # After a long idle gap, phrase swell resets back to quiet 0.12x
+    assert tm.next_phrase_gain(tm.PHRASE_RESET_SECS + 0.5) == pytest.approx(0.12)
 
 
 def test_held_delete_and_backspace_repeat():
@@ -314,3 +314,12 @@ def test_chording_opportunities():
     tm.on_press(Key.space)
     tm.on_release(Key.space)
     assert len(tm.active_voices) == 2
+
+
+def test_randomize_startup_preset_picks_valid_indices():
+    for _ in range(10):
+        tm.randomize_startup_preset()
+        assert 0 <= tm.scale_idx < len(tm.SCALE_NAMES)
+        assert 0 <= tm.root_idx < len(tm.ROOT_KEYS)
+        assert 0 <= tm.timbre_idx < len(tm.TIMBRES)
+        assert len(tm.key_to_degree) > 0
