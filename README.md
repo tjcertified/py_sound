@@ -15,17 +15,18 @@ Real-time Python audio synthesis experiments with zero external audio files:
 Using `uv`:
 
 ```bash
+# Get uv from https://docs.astral.sh/uv/getting-started/installation/
 uv sync
-uv run python sound_explorations.py
+uv run py-sound
 # or run the headless typing melody maker:
-uv run python typing_melody.py
+uv run typing-melody
 ```
 
 Or with the existing virtual environment directly on Windows:
 
 ```powershell
-.venv\Scripts\python.exe sound_explorations.py
-.venv\Scripts\python.exe typing_melody.py
+.venv\Scripts\python.exe -m py_sound.sound_explorations
+.venv\Scripts\python.exe -m py_sound.typing_melody
 ```
 
 ## Features

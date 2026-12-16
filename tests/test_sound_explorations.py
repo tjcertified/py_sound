@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from pynput.keyboard import Key, KeyCode
 
-import sound_explorations as se
+from py_sound import sound_explorations as se
 
 
 @pytest.fixture(autouse=True)

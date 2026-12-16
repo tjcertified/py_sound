@@ -3,7 +3,7 @@ import pytest
 from pynput.keyboard import Key, KeyCode
 from pynput.mouse import Button
 
-import typing_melody as tm
+from py_sound import typing_melody as tm
 
 
 @pytest.fixture(autouse=True)
